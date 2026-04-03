@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bagisto Headless Demo</title>
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #fff8f1 0%, #ffe5d0 45%, #ffd0a8 100%);
+            --card: rgba(255, 255, 255, 0.9);
+            --ink: #1f2937;
+            --muted: #6b7280;
+            --accent: #d97706;
+            --accent-strong: #9a3412;
+            --line: rgba(154, 52, 18, 0.15);
+            --shadow: 0 20px 45px rgba(154, 52, 18, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--ink);
+            background: var(--bg);
+            min-height: 100vh;
+        }
+        .wrap {
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0 48px;
+        }
+        .hero {
+            background: linear-gradient(135deg, rgba(154, 52, 18, 0.95), rgba(217, 119, 6, 0.92));
+            color: #fff;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+        .hero h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+        }
+        .hero p {
+            margin: 0;
+            font-size: 1rem;
+            opacity: 0.92;
+        }
+        .status {
+            margin: 24px 0;
+            padding: 14px 16px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .card h2 {
+            margin: 0 0 10px;
+            font-size: 1.15rem;
+        }
+        .price {
+            margin: 0 0 14px;
+            color: var(--accent-strong);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .description {
+            margin: 0 0 16px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+        .btn {
+            display: inline-block;
+            border: none;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #fff;
+            padding: 10px 16px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .footer-note {
+            margin-top: 22px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <main class="wrap">
+        <section class="hero">
+            <h1>Pham Nguyen Hung - 23810310276</h1>
+            <p>Frontend HTML/JavaScript tach roi backend Bagisto va lay du lieu tu GraphQL API.</p>
+        </section>
+
+        <section class="status" id="status">Dang tai du lieu san pham tu GraphQL...</section>
+        <section class="grid" id="products"></section>
+
+        <p class="footer-note">GraphiQL: <strong>/graphiql</strong> | GraphQL endpoint: <strong>/graphql</strong></p>
+    </main>
+
+    <script>
+        const statusBox = document.getElementById('status');
+        const productsBox = document.getElementById('products');
+
+        const latestProductsQuery = `
+            query LatestProducts {
+                allProducts(
+                    input: [
+                        { key: "page", value: "1" }
+                        { key: "limit", value: "5" }
+                        { key: "sort", value: "created_at" }
+                        { key: "order", value: "desc" }
+                    ]
+                ) {
+                    data {
+                        id
+                        name
+                        urlKey
+                        description
+                        price
+                    }
+                }
+            }
+        `;
+
+        async function loadProducts() {
+            try {
+                /*
+                 * Doan code nay goi GraphQL API bang Fetch API:
+                 * 1. Gui POST request den endpoint /graphql.
+                 * 2. Truyen query chi lay cac truong frontend can hien thi.
+                 * 3. Nhan JSON tra ve va render thanh danh sach card san pham.
+                 */
+                const response = await fetch('/THWEB/public/graphql', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ query: latestProductsQuery })
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok || payload.errors) {
+                    throw new Error(payload.errors?.[0]?.message || 'Khong the lay du lieu GraphQL.');
+                }
+
+                const items = payload.data?.allProducts?.data || [];
+
+                if (!items.length) {
+                    statusBox.textContent = 'Chua co san pham nao. Hay them 03 san pham ca nhan trong Admin roi tai lai trang.';
+                    return;
+                }
+
+                statusBox.textContent = `Da tai ${items.length} san pham moi nhat tu GraphQL.`;
+
+                productsBox.innerHTML = items.map((item) => {
+                    const plainDescription = (item.description || 'Chua co mo ta.')
+                        .replace(/<[^>]*>/g, '')
+                        .trim();
+
+                    return `
+                        <article class="card">
+                            <h2>${item.name}</h2>
+                            <p class="price">${item.price ? Number(item.price).toLocaleString('vi-VN') + ' VND' : 'Chua co gia'}</p>
+                            <p class="description">${plainDescription.slice(0, 120) || 'Chua co mo ta.'}</p>
+                            <a class="btn" href="/THWEB/public/${item.urlKey || ''}" target="_blank" rel="noreferrer">Chi tiet</a>
+                        </article>
+                    `;
+                }).join('');
+            } catch (error) {
+                statusBox.textContent = `Loi tai du lieu: ${error.message}`;
+            }
+        }
+
+        console.log('Bai lam cua: Pham Nguyen Hung');
+        loadProducts();
+    </script>
+</body>
+</html>
