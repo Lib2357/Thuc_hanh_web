@@ -4,7 +4,7 @@
 
 - Ho ten: Pham Nguyen Hung
 - MSSV: 23810310276
-- Repo GitHub: `23810310276-PhamNguyenHung-BagistoHeadless`
+- Repo GitHub: `https://github.com/Lib2357/Thuc_hanh_web.git`
 
 ## Muc tieu
 
